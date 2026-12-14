@@ -78,7 +78,8 @@
     const query = new URLSearchParams({
       response_type: "code",
       client_id: clientId,
-      redirect_uri: "https://totalsafetysol.github.io/teslaassistant/",
+      // Exact redirect URI registered for the app on developer.tesla.com.
+      redirect_uri: "https://totalsafetysol.github.io/teslaassistant/index.html",
       scope: "openid offline_access user_data vehicle_device_data vehicle_location vehicle_cmds vehicle_charging_cmds",
       state,
       locale: "en-US",
