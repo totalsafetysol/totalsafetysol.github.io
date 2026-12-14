@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Connect your Tesla</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f6f7f8; --card: #fff; --text: #16191d; --muted: #58616b; --line: #d5dae0; --accent: #1d5fd1; --on-accent: #fff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111417; --card: #1a1e23; --text: #eceff2; --muted: #a2abb5; --line: #353c44; --accent: #8db6ff; --on-accent: #0b1a33; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { width: 100%; max-width: 560px; padding: 28px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  h1 { margin: 0 0 16px; font-size: 1.5rem; line-height: 1.25; }
+  p { margin: 0; color: var(--muted); }
+  label { display: block; margin: 0 0 6px; font-weight: 600; }
+  input { display: block; width: 100%; min-height: 44px; margin: 0 0 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+  input::placeholder { color: var(--muted); }
+  button { min-height: 44px; padding: 0 16px; border: 1px solid var(--accent); border-radius: 8px; background: transparent; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+  button.primary { width: 100%; min-height: 48px; margin: 0 0 16px; background: var(--accent); color: var(--on-accent); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Connect your Tesla</h1>
+  <label for="client-id">Tesla app Client ID</label>
+  <input id="client-id" type="text" autocomplete="off" spellcheck="false" placeholder="paste the Client ID from developer.tesla.com">
+  <button class="primary" id="sign-in" type="button">Sign in with Tesla</button>
+  <p>After you approve, Tesla sends you to the sign-in page with a code. Copy it and paste it into chat right away; it expires in a couple of minutes.</p>
+</main>
+<script>
+  const STORAGE_KEY = "tesla_client_id";
+  const input = document.getElementById("client-id");
+
+  function readStored() {
+    try {
+      return (localStorage.getItem(STORAGE_KEY) || "").trim();
+    } catch {
+      return "";
+    }
+  }
+
+  function remember(value) {
+    try {
+      if (value) localStorage.setItem(STORAGE_KEY, value);
+      else localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Storage can be blocked; sign-in still works for this visit.
+    }
+  }
+
+  const fromQuery = (new URLSearchParams(location.search).get("client_id") || "").trim();
+  const initial = fromQuery || readStored();
+  if (initial) {
+    input.value = initial;
+    if (fromQuery) remember(fromQuery);
+  }
+
+  input.addEventListener("input", () => {
+    remember(input.value.trim());
+  });
+
+  document.getElementById("sign-in").addEventListener("click", () => {
+    const clientId = input.value.trim();
+    input.value = clientId;
+    if (!clientId) return;
+    remember(clientId);
+
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    const state = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+
+    const query = new URLSearchParams({
+      response_type: "code",
+      client_id: clientId,
+      redirect_uri: "https://totalsafetysol.github.io/teslaassistant/",
+      scope: "openid offline_access user_data vehicle_device_data vehicle_location vehicle_cmds vehicle_charging_cmds",
+      state,
+      locale: "en-US",
+      prompt: "login",
+    });
+    // URLSearchParams encodes spaces as "+"; use %20, matching encodeURIComponent.
+    const url = "https://auth.tesla.com/oauth2/v3/authorize?" + query.toString().replace(/\+/g, "%20");
+    window.location.assign(url);
+  });
+</script>
+</body>
+</html>
