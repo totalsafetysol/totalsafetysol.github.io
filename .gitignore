@@ -1,0 +1,6 @@
+# Never commit keys or secrets. The one exception is the public key Tesla reads.
+*.pem
+*.key
+.env*
+!.well-known/appspecific/com.tesla.3p.public-key.pem
+.DS_Store
